@@ -1,0 +1,6 @@
+{
+  "name": "MarquePress Studio",
+  "description": "Connect to your WordPress site, verify REST API permissions, remove vendor logos from product photography, rebrand copy to your own identity, and publish Gutenberg draft pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

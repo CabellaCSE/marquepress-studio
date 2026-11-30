@@ -1,0 +1,331 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 120));
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+
+    function isValidBrandProfile(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'brandName', 'tagline', 'voiceTone', 'targetAudience',
+          'valueProposition', 'primaryColor', 'ctaLabel', 'ctaUrl',
+          'logoUrl', 'logoWpMediaId', 'forbiddenTerms', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'brandName', 'tagline', 'voiceTone', 'targetAudience',
+          'valueProposition', 'primaryColor', 'ctaLabel', 'ctaUrl',
+          'logoUrl', 'logoWpMediaId', 'forbiddenTerms', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120
+        && data.tagline is string && data.tagline.size() <= 200
+        && data.voiceTone is string && data.voiceTone in [
+          'Luxury Editorial', 'Modern Minimalist', 'Warm Consultative',
+          'Architectural Technical', 'Boutique Artisanal'
+        ]
+        && data.targetAudience is string && data.targetAudience.size() <= 300
+        && data.valueProposition is string && data.valueProposition.size() <= 600
+        && data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.ctaLabel is string && data.ctaLabel.size() <= 80
+        && data.ctaUrl is string && data.ctaUrl.size() <= 300
+        && data.logoUrl is string && data.logoUrl.size() <= 500
+        && data.logoWpMediaId is int && data.logoWpMediaId >= 0
+        && isBoundedStringList(data.forbiddenTerms, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWpConnection(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'siteUrl', 'username', 'savePasswordInCloud', 'appPassword',
+          'siteName', 'restApiVerified', 'canEditPages', 'canUploadMedia',
+          'lastVerifiedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'siteUrl', 'username', 'savePasswordInCloud', 'appPassword',
+          'siteName', 'restApiVerified', 'canEditPages', 'canUploadMedia',
+          'lastVerifiedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.siteUrl is string && data.siteUrl.size() >= 8 && data.siteUrl.size() <= 300
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 120
+        && data.savePasswordInCloud is bool
+        && data.appPassword is string && data.appPassword.size() <= 200
+        && (data.savePasswordInCloud == true || data.appPassword == '')
+        && data.siteName is string && data.siteName.size() <= 150
+        && data.restApiVerified is bool
+        && data.canEditPages is bool
+        && data.canUploadMedia is bool
+        && data.lastVerifiedAt is string && data.lastVerifiedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendor(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'name', 'websiteUrl', 'notes', 'defaultStripTerms',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'name', 'websiteUrl', 'notes', 'defaultStripTerms',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.websiteUrl is string && data.websiteUrl.size() <= 300
+        && data.notes is string && data.notes.size() <= 1000
+        && isBoundedStringList(data.defaultStripTerms, 25)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductPage(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'vendorId', 'vendorName', 'pageType', 'pricingMode',
+          'keepModelNumbers', 'sourceUrl', 'originalTitle', 'originalCopy',
+          'rebrandedTitle', 'slug', 'heroHeadline', 'editorialIntro',
+          'highlights', 'specifications', 'collectionItems', 'ctaHeading',
+          'ctaButtonLabel', 'ctaButtonUrl', 'wpMediaAssets', 'gutenbergMarkup',
+          'wpPageId', 'wpEditUrl', 'wpPreviewUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'vendorId', 'vendorName', 'pageType', 'pricingMode',
+          'keepModelNumbers', 'sourceUrl', 'originalTitle', 'originalCopy',
+          'rebrandedTitle', 'slug', 'heroHeadline', 'editorialIntro',
+          'highlights', 'specifications', 'collectionItems', 'ctaHeading',
+          'ctaButtonLabel', 'ctaButtonUrl', 'wpMediaAssets', 'gutenbergMarkup',
+          'wpPageId', 'wpEditUrl', 'wpPreviewUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.vendorId is string && data.vendorId.size() <= 128 && (data.vendorId == '' || isValidId(data.vendorId))
+        && data.vendorName is string && data.vendorName.size() <= 120
+        && data.pageType is string && data.pageType in ['single', 'collection']
+        && data.pricingMode is string && data.pricingMode in ['hide', 'request_quote', 'keep']
+        && data.keepModelNumbers is bool
+        && data.sourceUrl is string && data.sourceUrl.size() <= 500
+        && data.originalTitle is string && data.originalTitle.size() <= 200
+        && data.originalCopy is string && data.originalCopy.size() <= 12000
+        && data.rebrandedTitle is string && data.rebrandedTitle.size() >= 1 && data.rebrandedTitle.size() <= 200
+        && data.slug is string && data.slug.size() <= 160
+        && data.heroHeadline is string && data.heroHeadline.size() <= 220
+        && data.editorialIntro is string && data.editorialIntro.size() <= 4000
+        && isBoundedStringList(data.highlights, 12)
+        && isBoundedMapList(data.specifications, 30)
+        && isBoundedMapList(data.collectionItems, 30)
+        && data.ctaHeading is string && data.ctaHeading.size() <= 180
+        && data.ctaButtonLabel is string && data.ctaButtonLabel.size() <= 80
+        && data.ctaButtonUrl is string && data.ctaButtonUrl.size() <= 300
+        && isBoundedMapList(data.wpMediaAssets, 30)
+        && data.gutenbergMarkup is string && data.gutenbergMarkup.size() <= 60000
+        && data.wpPageId is int && data.wpPageId >= 0
+        && data.wpEditUrl is string && data.wpEditUrl.size() <= 500
+        && data.wpPreviewUrl is string && data.wpPreviewUrl.size() <= 500
+        && data.status is string && data.status in ['local_draft', 'wp_draft', 'wp_published', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isVendorOwnedIfLinked(vendorId) {
+      return vendorId == '' || (
+        exists(/databases/$(database)/documents/vendors/$(vendorId))
+        && get(/databases/$(database)/documents/vendors/$(vendorId)).data.ownerUid == request.auth.uid
+      );
+    }
+
+    // =========================================================================
+    // Collection Match Blocks
+    // =========================================================================
+
+    match /brandProfiles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidBrandProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidBrandProfile(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Brand Profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brandName', 'tagline', 'voiceTone', 'targetAudience',
+            'valueProposition', 'primaryColor', 'ctaLabel', 'ctaUrl',
+            'logoUrl', 'logoWpMediaId', 'forbiddenTerms', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /wpConnections/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidWpConnection(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidWpConnection(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Connection Credentials
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'siteUrl', 'username', 'savePasswordInCloud', 'appPassword', 'updatedAt'
+          ]) ||
+          // Action: Record Live WordPress Verification Diagnostics
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'siteUrl', 'username', 'savePasswordInCloud', 'appPassword',
+            'siteName', 'restApiVerified', 'canEditPages', 'canUploadMedia',
+            'lastVerifiedAt', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /vendors/{vendorId} {
+      allow get: if isVerifiedUser() && isValidId(vendorId) && existing().ownerUid == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(vendorId)
+        && isValidVendor(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(vendorId)
+        && isValidVendor(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Vendor Record
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'websiteUrl', 'notes', 'defaultStripTerms', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(vendorId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /productPages/{pageId} {
+      allow get: if isVerifiedUser() && isValidId(pageId) && existing().ownerUid == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(pageId)
+        && isValidProductPage(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status != 'archived'
+        && isVendorOwnedIfLinked(incoming().vendorId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(pageId)
+        && isValidProductPage(incoming())
+        && existing().ownerUid == request.auth.uid
+        && existing().status != 'archived'
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit Draft Copy & Structure
+          (
+            incoming().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'vendorId', 'vendorName', 'pageType', 'pricingMode', 'keepModelNumbers',
+              'sourceUrl', 'originalTitle', 'originalCopy', 'rebrandedTitle', 'slug',
+              'heroHeadline', 'editorialIntro', 'highlights', 'specifications',
+              'collectionItems', 'ctaHeading', 'ctaButtonLabel', 'ctaButtonUrl',
+              'wpMediaAssets', 'gutenbergMarkup', 'updatedAt'
+            ])
+            && (incoming().vendorId == existing().vendorId || isVendorOwnedIfLinked(incoming().vendorId))
+          ) ||
+          // Action: Sync Published / Draft WordPress Result
+          (
+            incoming().status in ['wp_draft', 'wp_published']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'vendorId', 'vendorName', 'pageType', 'pricingMode', 'keepModelNumbers',
+              'sourceUrl', 'originalTitle', 'originalCopy', 'rebrandedTitle', 'slug',
+              'heroHeadline', 'editorialIntro', 'highlights', 'specifications',
+              'collectionItems', 'ctaHeading', 'ctaButtonLabel', 'ctaButtonUrl',
+              'wpMediaAssets', 'gutenbergMarkup', 'wpPageId', 'wpEditUrl',
+              'wpPreviewUrl', 'status', 'updatedAt'
+            ])
+            && (incoming().vendorId == existing().vendorId || isVendorOwnedIfLinked(incoming().vendorId))
+          ) ||
+          // Action: Archive Page (Terminal State)
+          (
+            incoming().status == 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(pageId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

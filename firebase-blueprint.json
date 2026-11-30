@@ -1,0 +1,394 @@
+{
+  "entities": {
+    "BrandProfile": {
+      "title": "BrandProfile",
+      "description": "House brand identity, logo, and voice guidelines used to rewrite vendor pages and configure WordPress CTAs.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated owner UID matching the document ID."
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Primary house brand name."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Short brand positioning tagline."
+        },
+        "voiceTone": {
+          "type": "string",
+          "enum": [
+            "Luxury Editorial",
+            "Modern Minimalist",
+            "Warm Consultative",
+            "Architectural Technical",
+            "Boutique Artisanal"
+          ],
+          "description": "Copywriting tone applied when rebranding vendor descriptions."
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Ideal client profile."
+        },
+        "valueProposition": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Key selling points and differentiators."
+        },
+        "primaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Primary hex accent color for Gutenberg buttons and styling."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Default call-to-action button label on published pages."
+        },
+        "ctaUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Default inquiry or consultation URL for the page CTA button."
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "HTTPS URL of the house brand logo (e.g. hosted in WordPress Media Library)."
+        },
+        "logoWpMediaId": {
+          "type": "number",
+          "description": "WordPress Media Library ID of the house brand logo (0 if external or unset)."
+        },
+        "forbiddenTerms": {
+          "type": "array",
+          "description": "Bounded list (max 30) of vendor brand names or terms to scrub automatically."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "brandName",
+        "tagline",
+        "voiceTone",
+        "targetAudience",
+        "valueProposition",
+        "primaryColor",
+        "ctaLabel",
+        "ctaUrl",
+        "logoUrl",
+        "logoWpMediaId",
+        "forbiddenTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WpConnection": {
+      "title": "WpConnection",
+      "description": "Owner-scoped self-hosted WordPress REST API connection settings and permission verification state.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated owner UID matching the document ID."
+        },
+        "siteUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300,
+          "description": "Base HTTPS URL of the WordPress installation."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "WordPress username associated with the Application Password."
+        },
+        "savePasswordInCloud": {
+          "type": "boolean",
+          "description": "Whether the Application Password is stored in the owner-only Firestore document or kept in browser session only."
+        },
+        "appPassword": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "WordPress Application Password (empty string when session-only)."
+        },
+        "siteName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Detected WordPress site title."
+        },
+        "restApiVerified": {
+          "type": "boolean",
+          "description": "Whether /wp-json/wp/v2 responded cleanly."
+        },
+        "canEditPages": {
+          "type": "boolean",
+          "description": "Whether the authenticated WP user holds edit_pages capability."
+        },
+        "canUploadMedia": {
+          "type": "boolean",
+          "description": "Whether the authenticated WP user holds upload_files capability."
+        },
+        "lastVerifiedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp of the latest live permission check."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "siteUrl",
+        "username",
+        "savePasswordInCloud",
+        "appPassword",
+        "siteName",
+        "restApiVerified",
+        "canEditPages",
+        "canUploadMedia",
+        "lastVerifiedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Vendor": {
+      "title": "Vendor",
+      "description": "CRS-ready supplier/vendor record linked to rebranded product pages.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "defaultStripTerms": {
+          "type": "array",
+          "description": "Bounded list (max 25) of vendor brand marks and terms to remove during rebranding."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "name",
+        "websiteUrl",
+        "notes",
+        "defaultStripTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductPage": {
+      "title": "ProductPage",
+      "description": "Rebranded vendor product or collection page with structured items, WordPress media references, Gutenberg markup, and WP draft sync state.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vendorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "vendorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pageType": {
+          "type": "string",
+          "enum": ["single", "collection"],
+          "description": "Whether this rebranded page represents a single product or a multi-product vendor collection."
+        },
+        "pricingMode": {
+          "type": "string",
+          "enum": ["hide", "request_quote", "keep"],
+          "description": "How pricing is displayed on the rebranded page."
+        },
+        "keepModelNumbers": {
+          "type": "boolean",
+          "description": "Whether original model/item numbers are preserved on the rebranded page."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "originalTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "originalCopy": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "rebrandedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "heroHeadline": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "editorialIntro": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bounded list (max 12) of rebranded page highlight bullets."
+        },
+        "specifications": {
+          "type": "array",
+          "description": "Bounded list (max 30) of { label, value } specification rows."
+        },
+        "collectionItems": {
+          "type": "array",
+          "description": "Bounded list (max 30) of rebranded catalog items (modelNumber, name, description, features, price, wpMediaId, wpSourceUrl, included)."
+        },
+        "ctaHeading": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "ctaButtonLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ctaButtonUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "wpMediaAssets": {
+          "type": "array",
+          "description": "Bounded list (max 30) of uploaded WordPress media metadata records (no base64 blobs)."
+        },
+        "gutenbergMarkup": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "wpPageId": {
+          "type": "number",
+          "description": "WordPress Page ID (0 when not yet pushed)."
+        },
+        "wpEditUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "wpPreviewUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["local_draft", "wp_draft", "wp_published", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "vendorId",
+        "vendorName",
+        "pageType",
+        "pricingMode",
+        "keepModelNumbers",
+        "sourceUrl",
+        "originalTitle",
+        "originalCopy",
+        "rebrandedTitle",
+        "slug",
+        "heroHeadline",
+        "editorialIntro",
+        "highlights",
+        "specifications",
+        "collectionItems",
+        "ctaHeading",
+        "ctaButtonLabel",
+        "ctaButtonUrl",
+        "wpMediaAssets",
+        "gutenbergMarkup",
+        "wpPageId",
+        "wpEditUrl",
+        "wpPreviewUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/brandProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/BrandProfile" },
+      "description": "Single owner-scoped brand identity profile keyed by authenticated user UID."
+    },
+    "/wpConnections/{userId}": {
+      "schema": { "$ref": "#/entities/WpConnection" },
+      "description": "Single owner-scoped WordPress REST API connection profile keyed by authenticated user UID."
+    },
+    "/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/Vendor" },
+      "description": "CRS-ready vendor directory entries owned by the authenticated user."
+    },
+    "/productPages/{pageId}": {
+      "schema": { "$ref": "#/entities/ProductPage" },
+      "description": "Rebranded product and collection pages and WordPress draft sync records owned by the authenticated user."
+    }
+  }
+}
